@@ -4,8 +4,6 @@
 
 **Project name:** GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化
 
-The script file and GitHub URL slug use the English title. The project name is kept in Chinese as requested and appears above, in the repository description, and throughout this README.
-
 A single-file Python desktop and command-line tool that turns GIF animations into ordered frame-image arrays. An optional mode automatically detects real transparency, computes the union of visible pixels across every frame, removes transparent canvas padding, and writes an optimized animated GIF.
 
 ![GIF Frame Array Exporter graphical interface](assets/gui-preview.png)
@@ -141,7 +139,7 @@ The `frames` array is the authoritative frame order. File names also carry the s
 
 ## Transparent-GIF optimization
 
-The option is **off by default** and can be enabled independently for one export. It implements and extends the supplied `透明底GIF自动检测裁剪空间最优化 by Datanya.py` logic by Datanya:
+The option is **off by default** and can be enabled independently for each export:
 
 1. Decode every frame as a fully composited RGBA image.
 2. Detect real transparency from the composed pixels: a GIF is transparent when any pixel has alpha below 255.
@@ -180,13 +178,9 @@ python -m unittest discover -s tests -v
 
 All 14 tests pass with the validated environment.
 
-## Attribution
+## Author
 
 Created and maintained by **Datanya**.
-
-The optional transparent-GIF auto-detection and crop-space optimization feature is integrated from the supplied original script **透明底GIF自动检测裁剪空间最优化 by Datanya.py**, also by Datanya. The original iterates through all frames to compute the union bounding box of non-transparent pixels, skips fully transparent GIFs, preserves frame durations and disposal information, and writes a cropped animated GIF named with a `crop_` prefix. This standalone project keeps the union-bounding-box idea while adding actual transparency detection, RGBA frame arrays, JSON manifests, validated re-encoding, collision handling, transactional output, error isolation, and both GUI and CLI interfaces.
-
-The author name `Datanya` is also embedded in the application title, the GUI header, CLI version output, the manifest generator metadata, and the license.
 
 ## License
 
@@ -197,8 +191,6 @@ The author name `Datanya` is also embedded in the application title, the GUI hea
 # 中文说明
 
 **项目名称：** GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化
-
-脚本文件名和 GitHub 仓库地址使用英文标题。项目名称按要求保留中文，并显示在上方、仓库描述和本说明中。
 
 **作者：** Datanya
 
@@ -313,7 +305,7 @@ python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimize
 
 ## 透明底 GIF 自动检测与裁剪空间最优化
 
-该功能默认关闭，每次导出时可独立开启，集成了由 Datanya 提供的原脚本 **透明底GIF自动检测裁剪空间最优化 by Datanya.py** 的思路并做了增强：
+该功能默认关闭，每次导出时可独立开启：
 
 1. 将每一帧解码并合成为完整的 RGBA 图像。
 2. 根据合成后的真实像素判断透明度：任一像素 alpha 小于 255 即认为存在透明区域，而不是只看 GIF 是否有透明色标记。
@@ -352,13 +344,9 @@ python -m unittest discover -s tests -v
 
 在已验证环境中 14 项测试全部通过。
 
-## 作者与来源说明
+## 作者
 
 本项目由 **Datanya** 创建和维护。
-
-可选的透明底 GIF 自动检测与裁剪空间最优化功能集成自 Datanya 提供的原脚本 **透明底GIF自动检测裁剪空间最优化 by Datanya.py**。原脚本逐帧计算所有非透明像素的并集外接框，跳过全透明 GIF，保留帧时长和处置方式，并以 `crop_` 前缀输出裁剪后的动态 GIF。本独立项目保留了并集外接框的核心思路，并补充了真实透明度检测、RGBA 逐帧阵列、JSON 清单、经过验证的 GIF 重编码、重名处理、事务式输出、错误隔离，以及图形界面和命令行两种使用方式。
-
-作者名 `Datanya` 同时写在程序窗口标题、图形界面页眉、命令行版本输出、清单的生成器信息和许可证中。
 
 ## 许可证
 

@@ -4,7 +4,7 @@
 
 **Project name:** GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化
 
-The script file and project name are kept in Chinese as requested. GitHub strips non-ASCII characters from repository names, so the GitHub URL slug uses the English title. The repository description, this README, and the application files keep the Chinese project name above.
+The script file and GitHub URL slug use the English title. The project name is kept in Chinese as requested and appears above, in the repository description, and throughout this README.
 
 A single-file Python desktop and command-line tool that turns GIF animations into ordered frame-image arrays. An optional mode automatically detects real transparency, computes the union of visible pixels across every frame, removes transparent canvas padding, and writes an optimized animated GIF.
 
@@ -43,7 +43,7 @@ python -m pip install -r requirements.txt
 Run the script with no arguments:
 
 ```powershell
-python "GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化.py"
+python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimizer.py"
 ```
 
 1. Use **Add GIFs...** or **Add folder...** to queue source files. Folders are scanned recursively for `.gif` files.
@@ -59,11 +59,11 @@ In the GUI, **Overwrite existing output folders** is off by default. When it is 
 Pass one or more GIF files or folders together with an output folder. Running with no arguments, or with `--gui`, opens the GUI.
 
 ```powershell
-python "GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化.py" "C:\GIFs\walk.gif" -o "C:\GIFs\exported"
+python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimizer.py" "C:\GIFs\walk.gif" -o "C:\GIFs\exported"
 
-python "GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化.py" "C:\GIFs" -o "C:\GIFs\exported" --optimize-transparent
+python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimizer.py" "C:\GIFs" -o "C:\GIFs\exported" --optimize-transparent
 
-python "GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化.py" "C:\GIFs" -o "C:\GIFs\exported" --format webp --overwrite
+python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimizer.py" "C:\GIFs" -o "C:\GIFs\exported" --format webp --overwrite
 ```
 
 ### Options
@@ -198,7 +198,7 @@ The author name `Datanya` is also embedded in the application title, the GUI hea
 
 **项目名称：** GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化
 
-脚本文件名和项目名称按要求保留中文。GitHub 的仓库名称不支持非 ASCII 字符，包含中文时会被自动移除，因此 GitHub 仓库地址使用英文标题作为 slug；仓库描述、本说明和程序文件内均保留上面的中文项目名称。
+脚本文件名和 GitHub 仓库地址使用英文标题。项目名称按要求保留中文，并显示在上方、仓库描述和本说明中。
 
 **作者：** Datanya
 
@@ -231,7 +231,7 @@ python -m pip install -r requirements.txt
 不带参数运行脚本即可打开界面：
 
 ```powershell
-python "GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化.py"
+python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimizer.py"
 ```
 
 1. 点击 **Add GIFs...** 添加一个或多个 GIF，或点击 **Add folder...** 递归扫描文件夹内的 `.gif` 文件。
@@ -247,11 +247,11 @@ python "GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空
 命令行需要提供一个或多个 GIF 文件或文件夹，并使用 `-o` 或 `--output` 指定输出根目录。不带参数或使用 `--gui` 会打开图形界面。
 
 ```powershell
-python "GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化.py" "C:\GIFs\walk.gif" -o "C:\GIFs\exported"
+python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimizer.py" "C:\GIFs\walk.gif" -o "C:\GIFs\exported"
 
-python "GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化.py" "C:\GIFs" -o "C:\GIFs\exported" --optimize-transparent
+python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimizer.py" "C:\GIFs" -o "C:\GIFs\exported" --optimize-transparent
 
-python "GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化.py" "C:\GIFs" -o "C:\GIFs\exported" --format webp --overwrite
+python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimizer.py" "C:\GIFs" -o "C:\GIFs\exported" --format webp --overwrite
 ```
 
 | 参数 | 说明 |

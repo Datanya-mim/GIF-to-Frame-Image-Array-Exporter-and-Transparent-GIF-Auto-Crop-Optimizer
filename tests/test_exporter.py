@@ -55,6 +55,25 @@ def save_transparent_gif(
     )
 
 
+def duplicate_first_gif_frame(path: Path) -> None:
+    raw = path.read_bytes()
+    marker = b"\x21\xf9\x04"
+    positions: list[int] = []
+    start = 0
+    while True:
+        position = raw.find(marker, start)
+        if position < 0:
+            break
+        positions.append(position)
+        start = position + 1
+    if len(positions) != 2 or not raw.endswith(b"\x3b"):
+        raise AssertionError("Expected a two-frame GIF with a trailer.")
+    first_block = raw[positions[0] : positions[1]]
+    path.write_bytes(
+        raw[: positions[0]] + first_block + first_block + raw[positions[1] :]
+    )
+
+
 def read_composited(path: Path) -> tuple[list[Image.Image], list[int], int]:
     frames: list[Image.Image] = []
     durations: list[int] = []
@@ -103,6 +122,7 @@ class ExporterTests(unittest.TestCase):
         self.assertEqual(result.saved_percent, 85.0)
         self.assertEqual(result.destination.name, "walk_frames")
         self.assertIsNotNone(result.optimized_gif)
+        self.assertEqual(result.frame_source, "source_gif")
         manifest = read_manifest(result)
         self.assertEqual(manifest["schema"], "gif-frame-array/v1")
         self.assertEqual(manifest["generator"]["author"], "Datanya")
@@ -116,6 +136,8 @@ class ExporterTests(unittest.TestCase):
             "width": 8,
             "height": 6,
             "frame_count": 3,
+            "pipeline": "direct",
+            "frame_source": "source_gif",
         })
         optimization = manifest["optimization"]
         self.assertTrue(optimization["requested"])
@@ -417,6 +439,205 @@ class ExporterTests(unittest.TestCase):
             self.assertEqual(optimized.info.get("duration"), 240)
             self.assertEqual(optimized.size, (5, 5))
 
+    def test_optimize_first_exports_optimized_gif_frames(self) -> None:
+        source = self.temp / "walk.gif"
+        durations = [70, 110, 90]
+        save_transparent_gif(
+            source, walk_transparent_frames(), durations, loop=3
+        )
+        result = exporter.export_gif(
+            source,
+            self.temp / "out",
+            exporter.ExportOptions("png", False, False, True),
+        )
+        self.assertEqual(result.status, "success")
+        self.assertEqual(result.frame_source, "optimized_gif")
+        self.assertEqual(result.optimization_status, "cropped")
+        self.assertEqual(result.frame_count, 3)
+        self.assertEqual((result.width, result.height), (8, 6))
+        manifest = read_manifest(result)
+        self.assertEqual(
+            manifest["export"],
+            {
+                "format": "png",
+                "width": 8,
+                "height": 6,
+                "frame_count": 3,
+                "pipeline": "optimize_first",
+                "frame_source": "optimized_gif",
+            },
+        )
+        optimization = manifest["optimization"]
+        self.assertTrue(optimization["requested"])
+        self.assertTrue(optimization["applied"])
+        self.assertEqual(optimization["optimized_gif_frame_count"], 3)
+        self.assertFalse(optimization["optimized_gif_frames_merged"])
+        self.assertEqual(optimization["optimized_gif_duration_ms"], 270)
+        self.assertEqual(
+            {path.name for path in result.destination.iterdir()},
+            {
+                "walk_frame_0001.png",
+                "walk_frame_0002.png",
+                "walk_frame_0003.png",
+                "walk_frames.json",
+                "walk_optimized.gif",
+            },
+        )
+        with Image.open(result.optimized_gif) as optimized:
+            self.assertEqual(optimized.info.get("loop"), 3)
+            self.assertEqual(optimized.n_frames, len(manifest["frames"]))
+            for index, entry in enumerate(manifest["frames"]):
+                optimized.seek(index)
+                expected = optimized.convert("RGBA")
+                with Image.open(result.destination / entry["file"]) as exported:
+                    self.assertEqual(
+                        exported.convert("RGBA").tobytes(), expected.tobytes()
+                    )
+                self.assertEqual(
+                    entry["duration_ms"], optimized.info.get("duration")
+                )
+                self.assertEqual(entry["source_disposal"], 2)
+                self.assertEqual(entry["index"], index + 1)
+                self.assertEqual((entry["width"], entry["height"]), (8, 6))
+            self.assertEqual(
+                sum(entry["duration_ms"] for entry in manifest["frames"]),
+                optimization["optimized_gif_duration_ms"],
+            )
+
+    def test_optimize_first_merges_identical_frames_before_frame_export(self) -> None:
+        source = self.temp / "duplicate.gif"
+        frames = [
+            make_rgba((20, 16), [((3, 3, 8, 8), (230, 50, 60, 255))]),
+            make_rgba((20, 16), [((9, 6, 14, 11), (50, 80, 230, 255))]),
+        ]
+        save_transparent_gif(source, frames, [70, 90], loop=1)
+        duplicate_first_gif_frame(source)
+        input_frames, input_durations, _ = read_composited(source)
+        self.assertEqual(len(input_frames), 3)
+        self.assertEqual(input_durations, [70, 70, 90])
+        direct = exporter.export_gif(
+            source,
+            self.temp / "direct",
+            exporter.ExportOptions("png", True, False),
+        )
+        self.assertEqual(direct.frame_count, 3)
+        self.assertEqual(direct.frame_source, "source_gif")
+        direct_manifest = read_manifest(direct)
+        self.assertEqual(direct_manifest["export"]["frame_count"], 3)
+        self.assertEqual(direct_manifest["export"]["frame_source"], "source_gif")
+        self.assertTrue(
+            direct_manifest["optimization"]["optimized_gif_frames_merged"]
+        )
+        self.assertEqual(
+            direct_manifest["optimization"]["optimized_gif_frame_count"], 2
+        )
+        result = exporter.export_gif(
+            source,
+            self.temp / "optimized",
+            exporter.ExportOptions("png", False, False, True),
+        )
+        self.assertEqual(result.status, "success")
+        self.assertEqual(result.frame_source, "optimized_gif")
+        self.assertEqual(result.optimization_status, "cropped")
+        self.assertEqual(result.frame_count, 2)
+        self.assertEqual((result.width, result.height), (12, 9))
+        manifest = read_manifest(result)
+        self.assertEqual(manifest["source"]["frame_count"], 3)
+        self.assertEqual(
+            manifest["export"],
+            {
+                "format": "png",
+                "width": 12,
+                "height": 9,
+                "frame_count": 2,
+                "pipeline": "optimize_first",
+                "frame_source": "optimized_gif",
+            },
+        )
+        optimization = manifest["optimization"]
+        self.assertTrue(optimization["applied"])
+        self.assertTrue(optimization["optimized_gif_frames_merged"])
+        self.assertEqual(optimization["optimized_gif_frame_count"], 2)
+        self.assertEqual(optimization["optimized_gif_duration_ms"], 230)
+        self.assertEqual(len(manifest["frames"]), 2)
+        self.assertEqual(
+            [entry["duration_ms"] for entry in manifest["frames"]],
+            [140, 90],
+        )
+        self.assertEqual(
+            [entry["source_disposal"] for entry in manifest["frames"]],
+            [2, 2],
+        )
+        self.assertEqual(
+            {path.name for path in result.destination.iterdir()},
+            {
+                "duplicate_frame_0001.png",
+                "duplicate_frame_0002.png",
+                "duplicate_frames.json",
+                "duplicate_optimized.gif",
+            },
+        )
+        with Image.open(result.optimized_gif) as optimized:
+            self.assertEqual(optimized.n_frames, 2)
+            self.assertEqual(optimized.info.get("loop"), 1)
+            for index, entry in enumerate(manifest["frames"]):
+                optimized.seek(index)
+                expected = optimized.convert("RGBA")
+                with Image.open(result.destination / entry["file"]) as exported:
+                    self.assertEqual(
+                        exported.convert("RGBA").tobytes(), expected.tobytes()
+                    )
+
+    def test_optimize_first_falls_back_when_optimization_cannot_apply(self) -> None:
+        opaque = self.temp / "opaque.gif"
+        opaque_frames = [
+            Image.new("RGB", (10, 8), (30, 90, 150)),
+            Image.new("RGB", (10, 8), (90, 150, 30)),
+        ]
+        opaque_frames[0].save(
+            opaque,
+            format="GIF",
+            save_all=True,
+            append_images=opaque_frames[1:],
+            duration=[50, 60],
+            loop=0,
+        )
+        opaque_result = exporter.export_gif(
+            opaque,
+            self.temp / "opaque_out",
+            exporter.ExportOptions("png", False, False, True),
+        )
+        self.assertEqual(opaque_result.status, "success")
+        self.assertEqual(opaque_result.optimization_status, "not_applicable")
+        self.assertEqual(opaque_result.frame_source, "source_gif")
+        self.assertEqual(opaque_result.frame_count, 2)
+        self.assertIsNone(opaque_result.optimized_gif)
+        opaque_manifest = read_manifest(opaque_result)
+        self.assertEqual(opaque_manifest["export"]["pipeline"], "optimize_first")
+        self.assertEqual(opaque_manifest["export"]["frame_source"], "source_gif")
+        self.assertTrue(opaque_manifest["optimization"]["requested"])
+        self.assertFalse(opaque_manifest["optimization"]["applied"])
+        self.assertIsNone(opaque_manifest["optimization"]["optimized_gif"])
+        blank = self.temp / "blank.gif"
+        save_transparent_gif(
+            blank, [Image.new("RGBA", (10, 8), (0, 0, 0, 0))], [120]
+        )
+        blank_result = exporter.export_gif(
+            blank,
+            self.temp / "blank_out",
+            exporter.ExportOptions("png", False, False, True),
+        )
+        self.assertEqual(blank_result.status, "success")
+        self.assertEqual(blank_result.optimization_status, "skipped")
+        self.assertEqual(blank_result.frame_source, "source_gif")
+        self.assertIsNone(blank_result.optimized_gif)
+        blank_manifest = read_manifest(blank_result)
+        self.assertEqual(blank_manifest["export"]["pipeline"], "optimize_first")
+        self.assertEqual(blank_manifest["export"]["frame_source"], "source_gif")
+        self.assertTrue(blank_manifest["optimization"]["requested"])
+        self.assertFalse(blank_manifest["optimization"]["applied"])
+        self.assertFalse((blank_result.destination / "blank_optimized.gif").exists())
+
     def test_batch_collisions_and_overwrite(self) -> None:
         first_dir = self.temp / "first"
         second_dir = self.temp / "second"
@@ -673,6 +894,29 @@ class ExporterTests(unittest.TestCase):
         self.assertEqual(repeated.returncode, 0, repeated.stderr)
         self.assertIn("Finished: 2 exported, 0 failed.", repeated.stdout)
         self.assertNotIn("_optimized.gif", repeated.stdout)
+        optimize_first_output = self.temp / "cli_optimize_first"
+        optimize_first = run_cli(
+            alpha, "-o", optimize_first_output, "--optimize-first"
+        )
+        self.assertEqual(optimize_first.returncode, 0, optimize_first.stderr)
+        self.assertIn("frames from optimized GIF", optimize_first.stdout)
+        self.assertIn("Finished: 1 exported, 0 failed.", optimize_first.stdout)
+        optimize_first_manifest = json.loads(
+            (
+                optimize_first_output / "alpha_frames" / "alpha_frames.json"
+            ).read_text(encoding="utf-8")
+        )
+        self.assertEqual(
+            optimize_first_manifest["export"]["pipeline"], "optimize_first"
+        )
+        self.assertEqual(
+            optimize_first_manifest["export"]["frame_source"], "optimized_gif"
+        )
+        self.assertTrue(optimize_first_manifest["optimization"]["requested"])
+        self.assertTrue(optimize_first_manifest["optimization"]["applied"])
+        self.assertTrue(
+            (optimize_first_output / "alpha_frames" / "alpha_optimized.gif").is_file()
+        )
         version = run_cli("--version")
         self.assertEqual(version.returncode, 0)
         self.assertIn("by Datanya", version.stdout)

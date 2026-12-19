@@ -20,7 +20,7 @@ from PIL import Image, UnidentifiedImageError
 
 APP_NAME = "GIF Frame Array Exporter"
 AUTHOR = "Datanya"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 __version__ = VERSION
 MANIFEST_SCHEMA = "gif-frame-array/v1"
 DEFAULT_DURATION_MS = 100
@@ -52,6 +52,7 @@ class ExportOptions:
     image_format: str = "png"
     optimize_transparent: bool = False
     overwrite: bool = False
+    optimize_first: bool = False
 
 
 @dataclass
@@ -65,6 +66,7 @@ class ExportResult:
     optimization_status: str = ""
     saved_percent: float = 0.0
     optimized_gif: Path | None = None
+    frame_source: str = "source_gif"
     error: str = ""
 
 
@@ -167,6 +169,7 @@ def _inspect_gif(
     source: Path,
     cancel_event: threading.Event | None = None,
     progress_callback: ProgressCallback | None = None,
+    progress_multiplier: int = 2,
 ) -> dict:
     frames: list[dict] = []
     union_bbox: list[int] | None = None
@@ -214,7 +217,7 @@ def _inspect_gif(
                     }
                 )
                 if progress_callback is not None:
-                    progress_callback(index + 1, frame_count * 2)
+                    progress_callback(index + 1, frame_count * progress_multiplier)
     except UnidentifiedImageError as error:
         raise ValueError("Input is not a readable GIF image.") from error
     return {
@@ -366,14 +369,22 @@ def export_gif(
     if not source_path.is_file():
         raise FileNotFoundError(f"Input file does not exist: {source_path}")
     output_path.mkdir(parents=True, exist_ok=True)
-    info = _inspect_gif(source_path, cancel_event, progress_callback)
-    optimization = _optimization_plan(info, options.optimize_transparent)
+    optimize_requested = options.optimize_transparent or options.optimize_first
+    unit_multiplier = 3 if options.optimize_first else 2
+    info = _inspect_gif(
+        source_path,
+        cancel_event,
+        progress_callback,
+        progress_multiplier=unit_multiplier,
+    )
+    optimization = _optimization_plan(info, optimize_requested)
     apply_bbox = bool(optimization["applied"])
     bbox = tuple(optimization["output_bbox"]) if apply_bbox else None
     export_width = bbox[2] - bbox[0] if bbox is not None else info["width"]
     export_height = bbox[3] - bbox[1] if bbox is not None else info["height"]
     frame_count = info["frame_count"]
     durations = [entry["duration_ms"] for entry in info["frames"]]
+    total_units = frame_count * unit_multiplier
     number_width = max(4, len(str(frame_count)))
     extension = FORMAT_SPECS[image_format]["extension"]
     temp_dir = Path(
@@ -381,40 +392,78 @@ def export_gif(
     )
     finalized = False
     try:
-        frame_files: list[str] = []
-        gif_frames: list[Image.Image] = []
-        with Image.open(source_path) as image:
-            for index in range(frame_count):
-                _check_cancelled(cancel_event)
-                image.seek(index)
-                frame = image.convert("RGBA")
-                if bbox is not None:
-                    frame = frame.crop(bbox)
-                frame_name = (
-                    f"{source_path.stem}_frame_"
-                    f"{index + 1:0{number_width}d}.{extension}"
-                )
-                _save_frame(frame, temp_dir / frame_name, image_format)
-                frame_files.append(frame_name)
-                if apply_bbox:
-                    gif_frames.append(_to_gif_frame(frame))
-                if progress_callback is not None:
-                    progress_callback(frame_count + index + 1, frame_count * 2)
+        frame_entries: list[dict] = []
         optimized_name: str | None = None
-        if apply_bbox:
+        frame_source = "source_gif"
+        export_frame_count = frame_count
+        if options.optimize_first and apply_bbox:
             optimized_name = f"{source_path.stem}_optimized.gif"
             optimized_temp = temp_dir / optimized_name
+            gif_frames: list[Image.Image] = []
+            with Image.open(source_path) as image:
+                for index in range(frame_count):
+                    _check_cancelled(cancel_event)
+                    image.seek(index)
+                    frame = image.convert("RGBA")
+                    if bbox is not None:
+                        frame = frame.crop(bbox)
+                    gif_frames.append(_to_gif_frame(frame))
+                    if progress_callback is not None:
+                        progress_callback(
+                            frame_count + index + 1, total_units
+                        )
             _save_optimized_gif(gif_frames, optimized_temp, durations, info["loop"])
+            frame_source = "optimized_gif"
             with Image.open(optimized_temp) as optimized_image:
                 optimized_frame_count = int(
                     getattr(optimized_image, "n_frames", 1)
                 )
+                if optimized_frame_count < 1:
+                    raise ValueError("Optimized GIF contains no frames.")
+                export_frame_count = optimized_frame_count
+                number_width = max(4, len(str(export_frame_count)))
                 optimized_duration = 0
-                for index in range(optimized_frame_count):
+                for index in range(export_frame_count):
+                    _check_cancelled(cancel_event)
                     optimized_image.seek(index)
-                    optimized_duration += _nonnegative_int(
+                    frame = optimized_image.convert("RGBA")
+                    frame_name = (
+                        f"{source_path.stem}_frame_"
+                        f"{index + 1:0{number_width}d}.{extension}"
+                    )
+                    _save_frame(frame, temp_dir / frame_name, image_format)
+                    duration = _nonnegative_int(
                         optimized_image.info.get("duration", 0), 0
                     )
+                    optimized_duration += duration
+                    disposal = _nonnegative_int(
+                        getattr(optimized_image, "disposal_method", 2), 2
+                    )
+                    frame_entries.append(
+                        {
+                            "index": index + 1,
+                            "file": frame_name,
+                            "duration_ms": duration,
+                            "width": export_width,
+                            "height": export_height,
+                            "source_disposal": disposal,
+                        }
+                    )
+                    if progress_callback is not None:
+                        export_units = int(
+                            round(
+                                (index + 1)
+                                * frame_count
+                                / optimized_frame_count
+                            )
+                        )
+                        progress_callback(
+                            min(
+                                frame_count * 2 + export_units,
+                                total_units,
+                            ),
+                            total_units,
+                        )
             optimization["optimized_gif"] = optimized_name
             optimization["optimized_gif_bytes"] = optimized_temp.stat().st_size
             optimization["optimized_gif_frame_count"] = optimized_frame_count
@@ -422,6 +471,62 @@ def export_gif(
                 optimized_frame_count < frame_count
             )
             optimization["optimized_gif_duration_ms"] = optimized_duration
+        else:
+            gif_frames = []
+            second_pass_base = frame_count * 2 if options.optimize_first else frame_count
+            with Image.open(source_path) as image:
+                for index in range(frame_count):
+                    _check_cancelled(cancel_event)
+                    image.seek(index)
+                    frame = image.convert("RGBA")
+                    if bbox is not None:
+                        frame = frame.crop(bbox)
+                    frame_name = (
+                        f"{source_path.stem}_frame_"
+                        f"{index + 1:0{number_width}d}.{extension}"
+                    )
+                    _save_frame(frame, temp_dir / frame_name, image_format)
+                    frame_entries.append(
+                        {
+                            "index": index + 1,
+                            "file": frame_name,
+                            "duration_ms": durations[index],
+                            "width": export_width,
+                            "height": export_height,
+                            "source_disposal": info["frames"][index][
+                                "source_disposal"
+                            ],
+                        }
+                    )
+                    if apply_bbox:
+                        gif_frames.append(_to_gif_frame(frame))
+                    if progress_callback is not None:
+                        progress_callback(
+                            second_pass_base + index + 1, total_units
+                        )
+            if apply_bbox:
+                optimized_name = f"{source_path.stem}_optimized.gif"
+                optimized_temp = temp_dir / optimized_name
+                _save_optimized_gif(
+                    gif_frames, optimized_temp, durations, info["loop"]
+                )
+                with Image.open(optimized_temp) as optimized_image:
+                    optimized_frame_count = int(
+                        getattr(optimized_image, "n_frames", 1)
+                    )
+                    optimized_duration = 0
+                    for index in range(optimized_frame_count):
+                        optimized_image.seek(index)
+                        optimized_duration += _nonnegative_int(
+                            optimized_image.info.get("duration", 0), 0
+                        )
+                optimization["optimized_gif"] = optimized_name
+                optimization["optimized_gif_bytes"] = optimized_temp.stat().st_size
+                optimization["optimized_gif_frame_count"] = optimized_frame_count
+                optimization["optimized_gif_frames_merged"] = (
+                    optimized_frame_count < frame_count
+                )
+                optimization["optimized_gif_duration_ms"] = optimized_duration
         manifest = {
             "schema": MANIFEST_SCHEMA,
             "generator": {
@@ -443,20 +548,12 @@ def export_gif(
                 "format": image_format,
                 "width": export_width,
                 "height": export_height,
-                "frame_count": frame_count,
+                "frame_count": export_frame_count,
+                "pipeline": "optimize_first" if options.optimize_first else "direct",
+                "frame_source": frame_source,
             },
             "optimization": optimization,
-            "frames": [
-                {
-                    "index": index + 1,
-                    "file": frame_files[index],
-                    "duration_ms": durations[index],
-                    "width": export_width,
-                    "height": export_height,
-                    "source_disposal": info["frames"][index]["source_disposal"],
-                }
-                for index in range(frame_count)
-            ],
+            "frames": frame_entries,
         }
         manifest_path = temp_dir / f"{source_path.stem}_frames.json"
         manifest_path.write_text(
@@ -475,12 +572,13 @@ def export_gif(
         source=source_path,
         status="success",
         destination=destination,
-        frame_count=frame_count,
+        frame_count=export_frame_count,
         width=export_width,
         height=export_height,
         optimization_status=optimization["status"],
         saved_percent=float(optimization["saved_percent"]),
         optimized_gif=destination / optimized_name if optimized_name else None,
+        frame_source=frame_source,
     )
 
 
@@ -565,6 +663,8 @@ def _describe_result(result: ExportResult) -> str:
     detail = f", {label}"
     if result.optimization_status == "cropped":
         detail += f", saved {result.saved_percent:.2f}% area"
+    if result.frame_source == "optimized_gif":
+        detail += ", frames from optimized GIF"
     return (
         f"OK: {result.source.name} -> {result.destination.name} "
         f"({result.frame_count} frames, {result.width}x{result.height}{detail})"
@@ -844,6 +944,16 @@ class ExporterApp:
             ),
             style="Hint.TLabel",
         ).pack(fill="x", pady=(4, 0), padx=(22, 0))
+        self.optimize_first_var = tk.BooleanVar(value=False)
+        self.optimize_first_check = ttk.Checkbutton(
+            options_frame,
+            text=(
+                "Optimize first, then export frames from the optimized GIF "
+                "(implies transparent optimization)"
+            ),
+            variable=self.optimize_first_var,
+        )
+        self.optimize_first_check.pack(anchor="w", pady=(6, 0))
 
         actions = ttk.Frame(outer)
         actions.grid(row=5, column=0, sticky="ew", pady=(10, 0))
@@ -907,6 +1017,7 @@ class ExporterApp:
             self.browse_button,
             self.overwrite_check,
             self.optimize_check,
+            self.optimize_first_check,
         )
 
     def _center_window(self) -> None:
@@ -1074,6 +1185,7 @@ class ExporterApp:
             image_format=self.format_var.get().lower(),
             optimize_transparent=bool(self.optimize_var.get()),
             overwrite=bool(self.overwrite_var.get()),
+            optimize_first=bool(self.optimize_first_var.get()),
         )
         self.log_text.configure(state="normal")
         self.log_text.delete("1.0", "end")
@@ -1254,7 +1366,7 @@ def build_parser() -> argparse.ArgumentParser:
         description=(
             "Export GIF frames as an ordered image file array. Optionally "
             "auto-detect transparent GIFs, crop to the union of visible pixels, "
-            "and write an optimized animated GIF."
+            "write an optimized animated GIF, and export frames from it."
         ),
         epilog="Run without arguments to open the graphical interface.",
     )
@@ -1285,6 +1397,14 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--optimize-first",
+        action="store_true",
+        help=(
+            "Optimize the animated GIF first, then export the frames decoded "
+            "from the optimized GIF. Implies --optimize-transparent."
+        ),
+    )
+    parser.add_argument(
         "--overwrite",
         action="store_true",
         help="Replace an existing matching output folder instead of adding a suffix.",
@@ -1311,6 +1431,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if not args.gui and (
             args.output is not None
             or args.optimize_transparent
+            or args.optimize_first
             or args.overwrite
             or args.format != "png"
         ):
@@ -1336,6 +1457,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             image_format=args.format,
             optimize_transparent=args.optimize_transparent,
             overwrite=args.overwrite,
+            optimize_first=args.optimize_first,
         )
         outcome = run_batch(
             sources,

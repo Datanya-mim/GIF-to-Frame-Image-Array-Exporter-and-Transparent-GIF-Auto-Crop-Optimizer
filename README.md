@@ -4,7 +4,7 @@
 
 A single-file Python desktop and command-line tool that turns GIF animations into ordered frame-image arrays. An optional mode automatically detects real transparency, computes the union of visible pixels across every frame, removes transparent canvas padding, and writes an optimized animated GIF.
 
-## Highlights
+## Functions
 
 - **Ordered frame export:** every frame is fully composited to RGBA and saved as an individual image file.
 - **Frame array manifest:** a JSON file records the ordered `frames` array with file names, widths, heights, durations, and original disposal methods.
@@ -186,11 +186,13 @@ Created and maintained by **Datanya**.
 
 # 中文说明
 
+GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化，嗯兑就叫这个
+
 **作者：** Datanya
 
 这是一个单文件 Python 桌面与命令行工具，用于把 GIF 动画导出为有序的逐帧图像文件阵列。可选功能会自动检测 GIF 是否真正包含透明像素，计算全部帧可见像素的并集外接框，裁去透明画布留白，并另外输出优化后的动态 GIF。
 
-## 功能亮点
+## 功能
 
 - **逐帧有序导出：** 先把每一帧完整合成为 RGBA 图像，再保存为单独的图像文件，不会把 GIF 的局部更新块误当成完整帧。
 - **帧文件阵列清单：** 同时生成 JSON 文件，其中 `frames` 数组按播放顺序记录每帧文件名、尺寸、持续时间和源 GIF 的处置方式。

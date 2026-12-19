@@ -2,7 +2,7 @@
 
 **by Datanya**
 
-A single-file Python desktop and command-line tool that turns GIF animations into ordered frame-image arrays. An optional mode automatically detects real transparency, computes the union of visible pixels across every frame, removes transparent canvas padding, and writes an optimized animated GIF. It can also optimize first, then export the frames stored in that optimized GIF.
+A single-file Python desktop and command-line tool that turns GIF animations into ordered frame-image arrays. An optional mode automatically detects real transparency, computes the union of visible pixels across every frame, removes transparent canvas padding, and writes an optimized animated GIF. It can also optimize first, then export the frames stored in that optimized GIF. The interface and runtime messages support English, Simplified Chinese, and Traditional Chinese.
 
 ## Functions
 
@@ -10,6 +10,7 @@ A single-file Python desktop and command-line tool that turns GIF animations int
 - **Frame array manifest:** a JSON file records the ordered `frames` array with file names, widths, heights, durations, and disposal methods.
 - **Optional transparent-GIF optimization:** detects actual transparent pixels, computes one union bounding box for all frames, crops the padding, and writes `<name>_optimized.gif`.
 - **Optimize-first export:** run transparent-GIF optimization first, then decode the saved optimized GIF and export its actual frames, timing, colors, and merged frame count as the frame image array.
+- **Three languages:** switch the interface and runtime messages between English, 简体中文, and 繁體中文.
 - **Three frame formats:** lossless RGBA PNG by default, plus lossless RGBA WebP and LZW-compressed RGBA TIFF.
 - **Batch friendly:** add individual GIFs or recursively scan folders, with automatic output-folder suffixes to prevent collisions.
 - **Safe by default:** no silent overwriting, no partially saved GIF folders, per-file error isolation, and cancellation that removes the interrupted output.
@@ -49,6 +50,8 @@ python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimize
 
 In the GUI, **Overwrite existing output folders** is off by default. When it is off, a new `<name>_frames_2`, `<name>_frames_3`, and so on is created instead of replacing existing output.
 
+Use the **Language** selector in the header to switch between **English**, **简体中文**, and **繁體中文** immediately. The interface, status messages, dialogs, and activity log update without losing queued files or export options.
+
 ## Command line
 
 Pass one or more GIF files or folders together with an output folder. Running with no arguments, or with `--gui`, opens the GUI.
@@ -59,6 +62,8 @@ python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimize
 python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimizer.py" "C:\GIFs" -o "C:\GIFs\exported" --optimize-transparent
 
 python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimizer.py" "C:\GIFs" -o "C:\GIFs\exported" --optimize-first
+
+python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimizer.py" "C:\GIFs" -o "C:\GIFs\exported" --language zh-CN
 
 python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimizer.py" "C:\GIFs" -o "C:\GIFs\exported" --format webp --overwrite
 ```
@@ -72,6 +77,7 @@ python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimize
 | `-f`, `--format {png,webp,tiff}` | Frame image format. Default: `png`. |
 | `--optimize-transparent` | Enable transparent-GIF auto-detection, union-bounds cropping, and optimized animated GIF output. Off by default. |
 | `--optimize-first` | Optimize the animated GIF first, then export frames decoded from the optimized GIF. Implies `--optimize-transparent`. |
+| `--language {en,zh-CN,zh-TW}` | Language for the GUI and runtime messages: English (`en`), Simplified Chinese (`zh-CN`), or Traditional Chinese (`zh-TW`). Default: `en`. Use it without input paths to open the GUI in that language. |
 | `--overwrite` | Replace the matching `<name>_frames` folder. Without this flag, a numeric suffix is added. |
 | `--gui` | Open the graphical interface. |
 | `--version` | Print the version and author. |
@@ -191,7 +197,7 @@ The repository includes a standard-library `unittest` suite that builds syntheti
 python -m unittest discover -s tests -v
 ```
 
-All 17 tests pass with the validated environment.
+All 19 tests pass with the validated environment.
 
 ## Author
 
@@ -209,7 +215,7 @@ GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最�
 
 **作者：** Datanya
 
-这是一个单文件 Python 桌面与命令行工具，用于把 GIF 动画导出为有序的逐帧图像文件阵列。可选功能会自动检测 GIF 是否真正包含透明像素，计算全部帧可见像素的并集外接框，裁去透明画布留白，并另外输出优化后的动态 GIF。也可以先完成优化，再从优化后的 GIF 中导出逐帧图片集。
+这是一个单文件 Python 桌面与命令行工具，用于把 GIF 动画导出为有序的逐帧图像文件阵列。可选功能会自动检测 GIF 是否真正包含透明像素，计算全部帧可见像素的并集外接框，裁去透明画布留白，并另外输出优化后的动态 GIF。也可以先完成优化，再从优化后的 GIF 中导出逐帧图片集。界面和运行提示支持英文、简体中文和繁体中文。
 
 ## 功能
 
@@ -217,6 +223,7 @@ GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最�
 - **帧文件阵列清单：** 同时生成 JSON 文件，其中 `frames` 数组按播放顺序记录每帧文件名、尺寸、持续时间和处置方式。
 - **可选的透明底 GIF 自动检测与裁剪：** 逐帧合成后检测真实透明像素，对全部帧的非透明区域求并集外接框，统一裁剪，并写出 `<名称>_optimized.gif`。
 - **先优化后导出逐帧：** 先执行透明底 GIF 优化并保存优化后的 GIF，再解码该 GIF，把其中的实际帧、时长、颜色和合并后的帧数导出为逐帧图片集。
+- **三种语言：** 可在英文、简体中文和繁体中文之间切换界面和运行提示。
 - **三种逐帧图像格式：** 默认使用无损 RGBA PNG，也可选择无损 RGBA WebP 或 LZW 压缩的 RGBA TIFF。
 - **批量处理：** 界面可一次添加多个 GIF 或递归扫描文件夹；同名 GIF 会自动使用不同后缀的输出文件夹，避免互相覆盖。
 - **安全写入：** 默认不覆盖已有结果；每个 GIF 先在临时目录完成导出，再整体移动到最终位置；单个文件损坏不影响其他文件；取消时会清理未完成的临时结果。
@@ -250,6 +257,8 @@ python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimize
 
 **Overwrite existing output folders** 默认不勾选。未勾选时不会覆盖已有结果，而是自动创建 `<名称>_frames_2`、`<名称>_frames_3` 等新目录。取消导出时，已经完成的 GIF 会保留，被打断的 GIF 不会留下半成品目录。
 
+使用标题栏右侧的 **Language** 选择器，可立即在 **English**、**简体中文** 和 **繁體中文** 之间切换。界面、状态信息、对话框和活动日志会同步更新，已添加的文件和导出选项不会丢失。
+
 ## 命令行用法
 
 命令行需要提供一个或多个 GIF 文件或文件夹，并使用 `-o` 或 `--output` 指定输出根目录。不带参数或使用 `--gui` 会打开图形界面。
@@ -261,6 +270,8 @@ python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimize
 
 python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimizer.py" "C:\GIFs" -o "C:\GIFs\exported" --optimize-first
 
+python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimizer.py" "C:\GIFs" -o "C:\GIFs\exported" --language zh-CN
+
 python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimizer.py" "C:\GIFs" -o "C:\GIFs\exported" --format webp --overwrite
 ```
 
@@ -271,6 +282,7 @@ python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimize
 | `-f`、`--format {png,webp,tiff}` | 逐帧图像格式，默认 `png`。 |
 | `--optimize-transparent` | 启用透明底 GIF 自动检测、并集外接框裁剪，并输出优化后的动态 GIF。默认关闭。 |
 | `--optimize-first` | 先优化动态 GIF，再从优化后的 GIF 解码并导出逐帧图像。隐含启用 `--optimize-transparent`。 |
+| `--language {en,zh-CN,zh-TW}` | 界面和运行提示的语言：英文（`en`）、简体中文（`zh-CN`）或繁体中文（`zh-TW`）。默认 `en`。不提供输入路径时，可用该参数以指定语言打开图形界面。 |
 | `--overwrite` | 覆盖已存在的同名 `<名称>_frames` 目录；不指定时会自动添加序号后缀。 |
 | `--gui` | 打开图形界面。 |
 | `--version` | 显示版本和作者。 |
@@ -376,7 +388,7 @@ python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimize
 python -m unittest discover -s tests -v
 ```
 
-在已验证环境中 17 项测试全部通过。
+在已验证环境中 19 项测试全部通过。
 
 ## 作者
 

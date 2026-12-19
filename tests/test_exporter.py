@@ -4,6 +4,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -923,6 +924,131 @@ class ExporterTests(unittest.TestCase):
         missing_output = run_cli(alpha)
         self.assertEqual(missing_output.returncode, 2)
         self.assertIn("-o/--output", missing_output.stderr)
+
+    def test_cli_supports_simplified_and_traditional_chinese(self) -> None:
+        source = self.temp / "lang.gif"
+        save_transparent_gif(
+            source, walk_transparent_frames(), [70, 110, 90], loop=3
+        )
+        environment = os.environ.copy()
+        environment["PYTHONIOENCODING"] = "utf-8"
+        environment["PYTHONDONTWRITEBYTECODE"] = "1"
+
+        def run_cli(*arguments: str | Path) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(
+                [sys.executable, str(SCRIPT), *(str(item) for item in arguments)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                env=environment,
+                timeout=90,
+            )
+
+        simplified_output = self.temp / "simplified"
+        simplified = run_cli(
+            source,
+            "-o",
+            simplified_output,
+            "--optimize-first",
+            "--language",
+            "zh-CN",
+        )
+        self.assertEqual(simplified.returncode, 0, simplified.stderr)
+        self.assertIn("\u6b63\u5728\u5bfc\u51fa", simplified.stdout)
+        self.assertIn("\u6210\u529f\uff1a", simplified.stdout)
+        self.assertIn(
+            "\u9010\u5e27\u6765\u81ea\u4f18\u5316\u540e\u7684 GIF",
+            simplified.stdout,
+        )
+        self.assertIn(
+            "\u5b8c\u6210\uff1a\u6210\u529f 1 \u4e2a\uff0c"
+            "\u5931\u8d25 0 \u4e2a\u3002",
+            simplified.stdout,
+        )
+        simplified_manifest = json.loads(
+            (
+                simplified_output / "lang_frames" / "lang_frames.json"
+            ).read_text(encoding="utf-8")
+        )
+        self.assertEqual(
+            simplified_manifest["export"]["pipeline"], "optimize_first"
+        )
+        self.assertEqual(
+            simplified_manifest["export"]["frame_source"], "optimized_gif"
+        )
+
+        traditional_output = self.temp / "traditional"
+        traditional = run_cli(
+            source,
+            "-o",
+            traditional_output,
+            "--optimize-first",
+            "--language",
+            "zh-TW",
+        )
+        self.assertEqual(traditional.returncode, 0, traditional.stderr)
+        self.assertIn("\u6b63\u5728\u532f\u51fa", traditional.stdout)
+        self.assertIn("\u6210\u529f\uff1a", traditional.stdout)
+        self.assertIn(
+            "\u9010\u5e40\u4f86\u81ea\u6700\u4f73\u5316\u5f8c\u7684 GIF",
+            traditional.stdout,
+        )
+        self.assertIn(
+            "\u5b8c\u6210\uff1a\u6210\u529f 1 \u500b\uff0c"
+            "\u5931\u6557 0 \u500b\u3002",
+            traditional.stdout,
+        )
+
+    def test_translation_catalogs_are_complete(self) -> None:
+        self.assertEqual(
+            exporter.SUPPORTED_LANGUAGES, ("en", "zh-CN", "zh-TW")
+        )
+        english = exporter.TRANSLATIONS["en"]
+        placeholder = re.compile(r"\{([a-z_]+)\}")
+        for language in exporter.SUPPORTED_LANGUAGES:
+            table = exporter.TRANSLATIONS[language]
+            self.assertEqual(set(table), set(english), language)
+            self.assertTrue(all(value for value in table.values()), language)
+            for key, value in table.items():
+                self.assertEqual(
+                    set(placeholder.findall(value)),
+                    set(placeholder.findall(english[key])),
+                    (language, key),
+                )
+        simplified = exporter.TRANSLATIONS["zh-CN"]
+        traditional = exporter.TRANSLATIONS["zh-TW"]
+        self.assertEqual(simplified["button.export"], "\u5bfc\u51fa\u9010\u5e27")
+        self.assertEqual(traditional["button.export"], "\u532f\u51fa\u9010\u5e40")
+        self.assertEqual(simplified["app.title"], "GIF \u9010\u5e27\u56fe\u50cf\u9635\u5217\u5bfc\u51fa\u5668")
+        self.assertEqual(traditional["app.title"], "GIF \u9010\u5e40\u5716\u50cf\u9663\u5217\u532f\u51fa\u5668")
+        self.assertEqual(exporter.LANGUAGE_LABELS["zh-CN"], "\u7b80\u4f53\u4e2d\u6587")
+        self.assertEqual(exporter.LANGUAGE_LABELS["zh-TW"], "\u7e41\u9ad4\u4e2d\u6587")
+        for key in english:
+            if key != "log.result":
+                self.assertNotEqual(simplified[key], english[key], key)
+                self.assertNotEqual(traditional[key], english[key], key)
+        self.assertNotEqual(simplified["button.export"], traditional["button.export"])
+        self.assertEqual(
+            exporter._text(
+                exporter._strings("zh-CN"),
+                "status.export_complete",
+                successes=2,
+            ),
+            "\u5bfc\u51fa\u5b8c\u6210\uff1a\u5df2\u5bfc\u51fa 2 \u4e2a GIF\u3002",
+        )
+        launched: list[str] = []
+        original_launch_gui = exporter.launch_gui
+
+        def fake_launch_gui(language: str = exporter.DEFAULT_LANGUAGE) -> None:
+            launched.append(language)
+
+        exporter.launch_gui = fake_launch_gui
+        try:
+            self.assertEqual(exporter.main(["--language", "zh-TW"]), 0)
+        finally:
+            exporter.launch_gui = original_launch_gui
+        self.assertEqual(launched, ["zh-TW"])
 
     def test_python_sources_are_english_and_comment_free(self) -> None:
         python_files = [

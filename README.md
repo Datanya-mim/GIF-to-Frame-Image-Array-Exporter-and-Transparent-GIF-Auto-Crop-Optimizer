@@ -4,6 +4,8 @@
 
 **Project name:** GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化
 
+The script file and project name are kept in Chinese as requested. GitHub strips non-ASCII characters from repository names, so the GitHub URL slug uses the English title. The repository description, this README, and the application files keep the Chinese project name above.
+
 A single-file Python desktop and command-line tool that turns GIF animations into ordered frame-image arrays. An optional mode automatically detects real transparency, computes the union of visible pixels across every frame, removes transparent canvas padding, and writes an optimized animated GIF.
 
 ![GIF Frame Array Exporter graphical interface](assets/gui-preview.png)
@@ -31,7 +33,7 @@ The project was validated with Python 3.13.5 and Pillow 12.1.0.
 ## Installation
 
 ```powershell
-git clone "https://github.com/Datanya-mim/GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化.git"
+git clone "https://github.com/Datanya-mim/GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimizer.git"
 cd "GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化"
 python -m pip install -r requirements.txt
 ```
@@ -196,6 +198,8 @@ The author name `Datanya` is also embedded in the application title, the GUI hea
 
 **项目名称：** GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化
 
+脚本文件名和项目名称按要求保留中文。GitHub 的仓库名称不支持非 ASCII 字符，包含中文时会被自动移除，因此 GitHub 仓库地址使用英文标题作为 slug；仓库描述、本说明和程序文件内均保留上面的中文项目名称。
+
 **作者：** Datanya
 
 这是一个单文件 Python 桌面与命令行工具，用于把 GIF 动画导出为有序的逐帧图像文件阵列。可选功能会自动检测 GIF 是否真正包含透明像素，计算全部帧可见像素的并集外接框，裁去透明画布留白，并另外输出优化后的动态 GIF。
@@ -217,7 +221,7 @@ The author name `Datanya` is also embedded in the application title, the GUI hea
 本项目使用 Python 3.13.5 和 Pillow 12.1.0 完成验证。
 
 ```powershell
-git clone "https://github.com/Datanya-mim/GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化.git"
+git clone "https://github.com/Datanya-mim/GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimizer.git"
 cd "GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化"
 python -m pip install -r requirements.txt
 ```

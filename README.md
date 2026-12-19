@@ -2,8 +2,6 @@
 
 **by Datanya**
 
-**Project name:** GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化
-
 A single-file Python desktop and command-line tool that turns GIF animations into ordered frame-image arrays. An optional mode automatically detects real transparency, computes the union of visible pixels across every frame, removes transparent canvas padding, and writes an optimized animated GIF.
 
 ![GIF Frame Array Exporter graphical interface](assets/gui-preview.png)
@@ -32,7 +30,7 @@ The project was validated with Python 3.13.5 and Pillow 12.1.0.
 
 ```powershell
 git clone "https://github.com/Datanya-mim/GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimizer.git"
-cd "GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化"
+cd "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimizer"
 python -m pip install -r requirements.txt
 ```
 
@@ -190,8 +188,6 @@ Created and maintained by **Datanya**.
 
 # 中文说明
 
-**项目名称：** GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化
-
 **作者：** Datanya
 
 这是一个单文件 Python 桌面与命令行工具，用于把 GIF 动画导出为有序的逐帧图像文件阵列。可选功能会自动检测 GIF 是否真正包含透明像素，计算全部帧可见像素的并集外接框，裁去透明画布留白，并另外输出优化后的动态 GIF。
@@ -214,7 +210,7 @@ Created and maintained by **Datanya**.
 
 ```powershell
 git clone "https://github.com/Datanya-mim/GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimizer.git"
-cd "GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最优化"
+cd "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimizer"
 python -m pip install -r requirements.txt
 ```
 

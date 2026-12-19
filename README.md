@@ -4,8 +4,6 @@
 
 A single-file Python desktop and command-line tool that turns GIF animations into ordered frame-image arrays. An optional mode automatically detects real transparency, computes the union of visible pixels across every frame, removes transparent canvas padding, and writes an optimized animated GIF.
 
-![GIF Frame Array Exporter graphical interface](assets/gui-preview.png)
-
 ## Highlights
 
 - **Ordered frame export:** every frame is fully composited to RGBA and saved as an individual image file.

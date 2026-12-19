@@ -13,7 +13,6 @@ A single-file Python desktop and command-line tool that turns GIF animations int
 - **Three frame formats:** lossless RGBA PNG by default, plus lossless RGBA WebP and LZW-compressed RGBA TIFF.
 - **Batch friendly:** add individual GIFs or recursively scan folders, with automatic output-folder suffixes to prevent collisions.
 - **Safe by default:** no silent overwriting, no partially saved GIF folders, per-file error isolation, and cancellation that removes the interrupted output.
-- **Two interfaces, one file:** a Tkinter desktop GUI for double-click use and a full command-line interface for automation.
 
 ## Requirements
 
@@ -186,7 +185,7 @@ If optimization does not apply because the GIF is opaque or all frames are fully
 
 ## Tests
 
-The repository includes a standard-library `unittest` suite that builds synthetic GIFs and verifies frame-pixel fidelity, alpha masks, optional cropping, optimize-first frame export and merged-frame handling, opaque and fully transparent fallback, partial frames with disposal, optimized-GIF timing and loop counts, collisions and overwrites, all three image formats, cancellation cleanup, CLI behavior, and the comment-free ASCII-English source requirement.
+The repository includes a standard-library `unittest` suite that builds synthetic GIFs and verifies frame-pixel fidelity, alpha masks, optional cropping, optimize-first frame export and merged-frame handling, opaque and fully transparent fallback, partial frames with disposal, optimized-GIF timing and loop counts, collisions and overwrites, all three image formats, cancellation cleanup, and CLI behavior.
 
 ```powershell
 python -m unittest discover -s tests -v
@@ -221,7 +220,6 @@ GIF转逐帧图像文件阵列导出及透明底GIF自动检测裁剪空间最�
 - **三种逐帧图像格式：** 默认使用无损 RGBA PNG，也可选择无损 RGBA WebP 或 LZW 压缩的 RGBA TIFF。
 - **批量处理：** 界面可一次添加多个 GIF 或递归扫描文件夹；同名 GIF 会自动使用不同后缀的输出文件夹，避免互相覆盖。
 - **安全写入：** 默认不覆盖已有结果；每个 GIF 先在临时目录完成导出，再整体移动到最终位置；单个文件损坏不影响其他文件；取消时会清理未完成的临时结果。
-- **一个文件，两种用法：** 既是可直接运行的 Tkinter 图形界面，也提供适合自动化的完整命令行参数。
 
 ## 环境与安装
 
@@ -372,7 +370,7 @@ python "GIF-to-Frame-Image-Array-Exporter-and-Transparent-GIF-Auto-Crop-Optimize
 
 ## 测试
 
-仓库包含基于标准库 `unittest` 的测试，会动态生成 GIF 并验证逐帧像素、透明蒙版、可选裁剪、先优化后导出、合并帧处理、不透明与全透明 GIF 的回退、含局部更新帧和不同处置方式的合成结果、优化 GIF 的时长和循环次数、重名与覆盖、三种图像格式、取消清理、命令行行为，以及 Python 源码“纯英文且无注释”的要求。
+仓库包含基于标准库 `unittest` 的测试，会动态生成 GIF 并验证逐帧像素、透明蒙版、可选裁剪、先优化后导出、合并帧处理、不透明与全透明 GIF 的回退、含局部更新帧和不同处置方式的合成结果、优化 GIF 的时长和循环次数、重名与覆盖、三种图像格式、取消清理、命令行行为。
 
 ```powershell
 python -m unittest discover -s tests -v
